@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getArticles, getSessionUser, type SessionUser } from "../lib/store";
 import type { Article } from "../interfaces/Article";
-import { faArrowRightFromBracket, faArrowUpRightFromSquare, faBars, faBoxOpen, faCartShopping, faChevronDown, faLocationDot, faTriangleExclamation, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRightFromBracket, faArrowUpRightFromSquare, faBars, faBoxOpen, faCartShopping, faChevronDown, faLocationDot, faStar, faTriangleExclamation, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { faFacebookF, faInstagram, faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { Icon } from "./Icon";
 
@@ -188,35 +188,40 @@ export function ShopNav({ view, onNavigate, onReturnHome, sidebarOpen, onToggleS
     <>
       <header className="topbar shop-topbar">
         <button className="topbar-brand topbar-brand-link" onClick={onReturnHome} aria-label="Retour à l’accueil"><img className="brand-logo-nav" src="/logo.jpg" alt="" /> Ouou Accessoires</button>
-        {!(hydrated && user?.role === "supervisor") && <details className="shop-about-menu">
-          <summary>À propos de nous <Icon icon={faChevronDown} /></summary>
-          <div className="shop-about-panel">
-            <p className="eyebrow">NOTRE UNIVERS</p>
-            <h2>Ouou Accessoires</h2>
-            <p className="shop-about-description">Des accessoires choisis avec soin pour ajouter une touche personnelle à votre style, chaque jour.</p>
-            <div className="shop-about-socials" aria-label="Réseaux sociaux">
-              <span className="shop-about-social unavailable" aria-label="Instagram, bientôt disponible"><Icon icon={faInstagram} /><span>Instagram <small>Bientôt</small></span></span>
-              <a className="shop-about-social" href="https://www.facebook.com/search/top?q=ouou" target="_blank" rel="noopener noreferrer" aria-label="Facebook Ouou Accessoires">
-                <Icon icon={faFacebookF} /><span>Facebook <small>Nous suivre</small></span>
-              </a>
-            </div>
-            <a className="shop-about-contact" href="https://wa.me/21620000801" target="_blank" rel="noopener noreferrer">
-              <Icon icon={faWhatsapp} /><span><strong>WhatsApp</strong><small>+216 20 000 801</small></span>
-            </a>
-            <div className="shop-about-location">
-              <div className="shop-about-contact"><Icon icon={faLocationDot} /><span><strong>Nous trouver</strong><small>Bizerte, Tunisie</small></span></div>
-              <iframe
-                title="Carte de Bizerte, Tunisie"
-                src="https://maps.google.com/maps?q=Bizerte%2C%20Tunisia&output=embed"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-              <a className="shop-about-map-link" href="https://www.google.com/maps/search/?api=1&query=Bizerte%2C%20Tunisia" target="_blank" rel="noopener noreferrer">
-                <Icon icon={faArrowUpRightFromSquare} /> Ouvrir la carte
-              </a>
-            </div>
-          </div>
-        </details>}
+        {!(hydrated && user?.role === "supervisor") && (
+          <nav className="shop-primary-nav" aria-label="Navigation principale">
+            <details className="shop-about-menu">
+              <summary>À propos de nous <Icon icon={faChevronDown} /></summary>
+              <div className="shop-about-panel">
+                <p className="eyebrow">NOTRE UNIVERS</p>
+                <h2>Ouou Accessoires</h2>
+                <p className="shop-about-description">Des accessoires choisis avec soin pour ajouter une touche personnelle à votre style, chaque jour.</p>
+                <div className="shop-about-socials" aria-label="Réseaux sociaux">
+                  <span className="shop-about-social unavailable" aria-label="Instagram, bientôt disponible"><Icon icon={faInstagram} /><span>Instagram <small>Bientôt</small></span></span>
+                  <a className="shop-about-social" href="https://www.facebook.com/profile.php?id=61592019022753" target="_blank" rel="noopener noreferrer" aria-label="Facebook Ouou Accessoires">
+                    <Icon icon={faFacebookF} /><span>Facebook <small>Nous suivre</small></span>
+                  </a>
+                </div>
+           
+                <a className="shop-about-contact" href="https://wa.me/21620000801" target="_blank" rel="noopener noreferrer">
+                  <Icon icon={faWhatsapp} /><span><strong>WhatsApp</strong><small>+216 20 000 801</small></span>
+                </a>
+                <div className="shop-about-location">
+                  <div className="shop-about-contact"><Icon icon={faLocationDot} /><span><strong>Nous trouver</strong><small>Bizerte, Tunisie</small></span></div>
+                  <iframe
+                    title="Carte de Bizerte, Tunisie"
+                    src="https://maps.google.com/maps?q=Bizerte%2C%20Tunisia&output=embed"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                  <a className="shop-about-map-link" href="https://www.google.com/maps/search/?api=1&query=Bizerte%2C%20Tunisia" target="_blank" rel="noopener noreferrer">
+                    <Icon icon={faArrowUpRightFromSquare} /> Ouvrir la carte
+                  </a>
+                </div>
+              </div>
+            </details>
+          </nav>
+        )}
         <div className="topbar-user">
           <button className={`cart-button ${view === "panier" ? "selected" : ""}`} onClick={() => onNavigate("panier")} aria-label={`Panier, ${cartCount} article${cartCount > 1 ? "s" : ""}`} title="Panier">
             <Icon icon={faCartShopping} />

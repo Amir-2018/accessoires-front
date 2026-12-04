@@ -7,11 +7,14 @@ import type { Article } from "../interfaces/Article";
 import { apiFetch } from "../lib/api";
 import { useCart } from "./shop-shell";
 import { PromoSection } from "./PromoSection";
+import { ProductSkeletonGrid } from "./ProductSkeletonGrid";
 import { faArrowRightLong, faCheck, faChevronDown, faLayerGroup, faMagnifyingGlass, faMinus, faPlus, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "./Icon";
 
 export function Catalogue({ onGoCart, onOpenArticle }: { onGoCart: () => void; onOpenArticle: (article: Article) => void }) {
   const [visibleArticles, setVisibleArticles] = useState<Article[]>([]);
+  const [articlesLoading, setArticlesLoading] = useState(true);
+  const [articlesError, setArticlesError] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
@@ -103,12 +106,29 @@ export function Catalogue({ onGoCart, onOpenArticle }: { onGoCart: () => void; o
   }, [categoryOpen]);
 
   useEffect(() => {
+    let active = true;
     const timer = window.setTimeout(() => {
+      if (!active) return;
+      setArticlesLoading(true);
+      setArticlesError("");
       apiFetch<{ articles: Article[]; pagination: { totalPages: number } }>(`/api/articles?page=${page}&pageSize=6${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}${category ? `&categorie=${encodeURIComponent(category)}` : ""}${promotionSlug ? `&promotion=${encodeURIComponent(promotionSlug)}` : ""}`)
-        .then((data) => { setVisibleArticles(data.articles); updateArticles(data.articles); setTotalPages(data.pagination.totalPages || 1); })
-        .catch(() => undefined);
+        .then((data) => {
+          if (!active) return;
+          setVisibleArticles(data.articles);
+          updateArticles(data.articles);
+          setTotalPages(data.pagination.totalPages || 1);
+        })
+        .catch((reason: unknown) => {
+          if (active) setArticlesError(reason instanceof Error ? reason.message : "Impossible de charger les articles.");
+        })
+        .finally(() => {
+          if (active) setArticlesLoading(false);
+        });
     }, 200);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [page, query, category, promotionSlug, updateArticles]);
 
   useEffect(() => {
@@ -209,7 +229,9 @@ export function Catalogue({ onGoCart, onOpenArticle }: { onGoCart: () => void; o
           )}
         </div>
       </div>
-      {sortedGroups.length === 0 ? (
+      {articlesLoading ? <ProductSkeletonGrid label="Chargement des articles" />
+        : articlesError ? <p className="login-error" role="alert">{articlesError}</p>
+        : sortedGroups.length === 0 ? (
         <p className="catalogue-empty muted-label">Aucun article trouvé pour cette recherche.</p>
       ) : sortedGroups.map(([groupName, articlesInGroup]) => (
         <section className="catalogue-category-group" key={groupName} aria-labelledby={`category-${groupName.replace(/\s+/g, "-")}`}>

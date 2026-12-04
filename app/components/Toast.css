@@ -1,0 +1,134 @@
+.toast-container {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.3s ease-out forwards;
+  pointer-events: auto;
+  max-width: 400px;
+  font-size: 0.95rem;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(420px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOut {
+  to {
+    transform: translateX(420px);
+    opacity: 0;
+  }
+}
+
+.toast-exit {
+  animation: slideOut 0.3s ease-in forwards;
+}
+
+/* Toast types */
+.toast-error {
+  background-color: #fee;
+  color: #c33;
+  border: 1px solid #fcc;
+  border-left: 4px solid #c33;
+}
+
+.toast-success {
+  background-color: #efe;
+  color: #3c3;
+  border: 1px solid #cfc;
+  border-left: 4px solid #3c3;
+}
+
+.toast-info {
+  background-color: #eef;
+  color: #33c;
+  border: 1px solid #ccf;
+  border-left: 4px solid #33c;
+}
+
+.toast-warning {
+  background-color: #ffe;
+  color: #cc3;
+  border: 1px solid #ffc;
+  border-left: 4px solid #cc3;
+}
+
+.toast-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.toast-message {
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.toast-close {
+  background: none;
+  border: none;
+  padding: 0.5rem;
+  cursor: pointer;
+  font-size: 1.25rem;
+  color: inherit;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  margin-left: 1rem;
+  flex-shrink: 0;
+}
+
+.toast-close:hover {
+  opacity: 1;
+}
+
+/* Responsive design */
+@media (max-width: 480px) {
+  .toast-container {
+    bottom: 1rem;
+    right: 1rem;
+    left: 1rem;
+  }
+
+  .toast {
+    max-width: 100%;
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateY(120px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideOut {
+    to {
+      transform: translateY(120px);
+      opacity: 0;
+    }
+  }
+}

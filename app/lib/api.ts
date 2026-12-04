@@ -5,7 +5,13 @@ const API_URL = getBackendUrl();
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, credentials: "include", headers: { "content-type": "application/json", ...(options.headers ?? {}) } });
+    const headers = new Headers(options.headers);
+    if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+      headers.delete("content-type");
+    } else if (!headers.has("content-type")) {
+      headers.set("content-type", "application/json");
+    }
+    response = await fetch(`${API_URL}${path}`, { ...options, credentials: "include", headers });
   } catch {
     throw new Error("Service backend inaccessible. Vérifiez NEXT_PUBLIC_API_URL et l’état du service API.");
   }

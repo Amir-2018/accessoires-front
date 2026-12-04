@@ -123,6 +123,8 @@ export function PromotionsAdmin() {
   }
 
   async function deletePromotion(promotion: PromotionRecord) {
+    setError("");
+    setSuccess("");
     try {
       await apiFetch(`/api/promotions/${promotion.id}`, { method: "DELETE" });
       setPromotions((current) => current.filter((item) => item.id !== promotion.id));
@@ -131,6 +133,7 @@ export function PromotionsAdmin() {
       setError("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Suppression de la promotion impossible.");
+      setSuccess("");
     }
   }
 

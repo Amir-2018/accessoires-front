@@ -16,6 +16,22 @@ const emptyArticle: ArticleForm = { nom: "", image: "", description: "", prix: 0
 type ArticlePage = { articles: Article[]; pagination: { page: number; total: number; totalPages: number } };
 type Category = { id: string; nom: string };
 type PromotionOption = { id: string; slug: string; title: string; discountPercent: number; startDate: string; endDate: string; isActive: boolean };
+const ARTICLE_PAGE_SIZE = 6;
+
+function matchesArticle(article: Article, query: string) {
+  const search = query.trim().toLocaleLowerCase();
+  return !search || [article.nom, article.description, article.categorie]
+    .some((value) => value.toLocaleLowerCase().includes(search));
+}
+
+function addArticleToVisiblePage(current: Article[], article: Article) {
+  const sorted = [...current.filter((item) => item.id !== article.id), article]
+    .sort((first, second) => first.nom.localeCompare(second.nom, "fr"));
+  const visible = sorted.slice(0, ARTICLE_PAGE_SIZE);
+  return visible.some((item) => item.id === article.id)
+    ? visible
+    : [article, ...sorted.slice(0, ARTICLE_PAGE_SIZE - 1)];
+}
 
 export function ArticlesAdmin() {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -24,9 +40,11 @@ export function ArticlesAdmin() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalArticles, setTotalArticles] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [promotions, setPromotions] = useState<PromotionOption[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -38,8 +56,9 @@ export function ArticlesAdmin() {
   async function loadArticles() {
     setLoading(true);
     try {
-      const data = await apiFetch<ArticlePage>(`/api/articles?page=${page}&pageSize=6${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`);
+      const data = await apiFetch<ArticlePage>(`/api/articles?page=${page}&pageSize=${ARTICLE_PAGE_SIZE}${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`);
       setArticles(data.articles);
+      setTotalArticles(data.pagination.total);
       setTotalPages(data.pagination.totalPages || 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible de charger les articles.");
@@ -69,9 +88,18 @@ export function ArticlesAdmin() {
   function resetForm() {
     setEditingId(null);
     setForm(emptyArticle);
+    setError("");
+    setSuccess("");
     if (imageInputRef.current) imageInputRef.current.value = "";
     setSelectedImageFile(null);
     setImagePreview("");
+  }
+
+  function adjustArticleTotal(delta: number) {
+    if (delta === 0 || totalArticles === null) return;
+    const nextTotal = Math.max(0, totalArticles + delta);
+    setTotalArticles(nextTotal);
+    setTotalPages(Math.max(1, Math.ceil(nextTotal / ARTICLE_PAGE_SIZE)));
   }
 
   function editArticle(article: Article) {
@@ -80,6 +108,7 @@ export function ArticlesAdmin() {
     setSelectedImageFile(null);
     setImagePreview(article.image);
     setError("");
+    setSuccess("");
   }
 
   function selectImage(file: File | undefined) {
@@ -125,8 +154,10 @@ export function ArticlesAdmin() {
   }
 
   async function persistArticle() {
+    const isEditing = editingId !== null;
     setSaving(true);
     setError("");
+    setSuccess("");
     try {
       let image = form.image;
       const selectedFile = selectedImageFile ?? imageInputRef.current?.files?.[0];
@@ -137,29 +168,45 @@ export function ArticlesAdmin() {
         image = await readImage(selectedFile);
       }
       const articleData = { ...form, image, prix: Number(form.prix), stock: Number(form.stock), promotionId: form.promotionId || null };
-      const body = editingId ? articleData : { id: crypto.randomUUID(), ...articleData };
-      await apiFetch(editingId ? `/api/articles/${editingId}` : "/api/articles", { method: editingId ? "PATCH" : "POST", body: JSON.stringify(body) });
+      const body = isEditing ? articleData : { id: crypto.randomUUID(), ...articleData };
+      const data = await apiFetch<{ article: Article }>(isEditing ? `/api/articles/${editingId}` : "/api/articles", { method: isEditing ? "PATCH" : "POST", body: JSON.stringify(body) });
+      const previousArticle = articles.find((article) => article.id === data.article.id);
+      const matchedBefore = previousArticle ? matchesArticle(previousArticle, query) : false;
+      const matchesAfter = matchesArticle(data.article, query);
+      setArticles((current) => {
+        const remaining = current.filter((article) => article.id !== data.article.id);
+        return matchesAfter ? addArticleToVisiblePage(remaining, data.article) : remaining;
+      });
+      adjustArticleTotal(Number(matchesAfter) - Number(matchedBefore));
       resetForm();
-      await loadArticles();
+      setSuccess(isEditing ? "L’article a été modifié." : "L’article a été créé avec succès.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Enregistrement impossible.");
+      setSuccess("");
     } finally {
       setSaving(false);
     }
   }
 
   async function remove(article: Article) {
+    setError("");
+    setSuccess("");
     try {
       await apiFetch(`/api/articles/${article.id}`, { method: "DELETE" });
-      await loadArticles();
+      const wasInResults = articles.some((item) => item.id === article.id);
+      setArticles((current) => current.filter((item) => item.id !== article.id));
+      adjustArticleTotal(wasInResults ? -1 : 0);
+      setSuccess("L’article a été supprimé.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Suppression impossible.");
+      setSuccess("");
     }
   }
 
   return <div className="view-content knowledge-workspace">
     <div className="page-heading"><div><p className="eyebrow">CATALOGUE</p><h1>Articles</h1><p className="heading-sub">Gérez les produits visibles dans la boutique.</p></div><button className="dark-button" onClick={resetForm}><Icon icon={faPlus} /> Nouvel article</button></div>
     {error && <p className="login-error" role="alert">{error}</p>}
+    {success && <p className="promotion-success" role="status">{success}</p>}
     <div className="knowledge-toolbar"><input className="knowledge-search" value={query} onChange={(event) => { setPage(1); setQuery(event.target.value); }} placeholder="Rechercher un article..." aria-label="Rechercher un article" /></div>
     <div className="knowledge-layout">
       <section className="panel knowledge-list crud-table"><div className="list-header"><strong>Catalogue</strong><span className="muted-label">Page {page} / {totalPages}</span></div><div className="crud-table-head"><span>Article</span><span>Catégorie</span><span>Prix</span><span>Stock</span><span>Actions</span></div>{loading ? <p className="support-empty muted-label">Chargement...</p> : articles.length === 0 ? <p className="support-empty muted-label">Aucun article trouvé.</p> : articles.map((article) => {
