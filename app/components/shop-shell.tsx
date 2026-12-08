@@ -65,17 +65,22 @@ function getSavedCartSnapshot(): SavedCart | null {
 
 function subscribeToSavedCart(listener: () => void) {
   cartListeners.add(listener);
+  const onCartUpdated = () => {
+    savedCartRaw = undefined;
+    getSavedCartSnapshot();
+    listener();
+  };
   const onStorage = (event: StorageEvent) => {
     if (event.key === CART_STORAGE_KEY) {
-      savedCartRaw = undefined;
-      getSavedCartSnapshot();
-      listener();
+      onCartUpdated();
     }
   };
   window.addEventListener("storage", onStorage);
+  window.addEventListener("zen:cart-updated", onCartUpdated);
   return () => {
     cartListeners.delete(listener);
     window.removeEventListener("storage", onStorage);
+    window.removeEventListener("zen:cart-updated", onCartUpdated);
   };
 }
 
@@ -143,7 +148,7 @@ export function useCartState() {
   return { value, articles, cart, cartLines, cartCount, cartTotal };
 }
 
-export function ShopNav({ view, onNavigate, onReturnHome, sidebarOpen, onToggleSidebar }: { view: ShopView; onNavigate: (v: ShopView) => void; onReturnHome: () => void; sidebarOpen: boolean; onToggleSidebar: () => void }) {
+export function ShopNav({ view, onNavigate, onReturnHome, sidebarOpen, onToggleSidebar, headerClassName = "" }: { view: ShopView; onNavigate: (v: ShopView) => void; onReturnHome: () => void; sidebarOpen: boolean; onToggleSidebar: () => void; headerClassName?: string }) {
   const router = useRouter();
   const { cartCount } = useCart();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -186,7 +191,7 @@ export function ShopNav({ view, onNavigate, onReturnHome, sidebarOpen, onToggleS
 
   return (
     <>
-      <header className="topbar shop-topbar">
+      <header className={`topbar shop-topbar${headerClassName ? ` ${headerClassName}` : ""}`}>
         <button className="topbar-brand topbar-brand-link" onClick={onReturnHome} aria-label="Retour à l’accueil"><img className="brand-logo-nav" src="/logo.jpg" alt="" /> Ouou Accessoires</button>
         {!(hydrated && user?.role === "supervisor") && (
           <nav className="shop-primary-nav" aria-label="Navigation principale">

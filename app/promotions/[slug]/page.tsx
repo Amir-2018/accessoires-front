@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { faArrowLeft, faArrowRightLong, faTag } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "../../components/Icon";
 import { PromotionArticles } from "../../components/PromotionArticles";
+import { PromotionNav } from "../../components/PromotionNav";
 import { getPromotion } from "../../lib/promotion-api";
 
 type PromotionPageProps = {
@@ -30,12 +31,7 @@ export default async function PromotionPage({ params }: PromotionPageProps) {
 
   return (
     <main className="app-shell promo-detail-page">
-      <header className="promo-detail-nav">
-        <Link className="topbar-brand topbar-brand-link" href="/">
-          <img className="brand-logo-nav" src="/logo.jpg" alt="" /> Ouou Accessoires
-        </Link>
-        <Link className="outline-button" href="/#catalogue-products">Voir la boutique</Link>
-      </header>
+      <PromotionNav />
       <div className="promo-detail-content">
         <Link className="back-link promo-detail-back" href="/">
           <Icon icon={faArrowLeft} /> Retour à la boutique

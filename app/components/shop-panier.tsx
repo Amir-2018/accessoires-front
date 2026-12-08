@@ -8,6 +8,7 @@ import { faCheck, faMinus, faPlus, faTrash } from "@fortawesome/free-solid-svg-i
 import { Icon } from "./Icon";
 import { discountedUnitPrice, isPromotionInDateRange } from "../lib/promotions";
 import { ConfirmDialog } from "./ConfirmDialog";
+import type { Article } from "../interfaces/Article";
 
 export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
   const { cart, cartLines, cartTotal, changeQty, clearCart, promotionSlug } = useCart();
@@ -32,6 +33,7 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
   const [clientTelephone, setClientTelephone] = useState("");
   const [successReference, setSuccessReference] = useState<string | null>(null);
   const [confirmClearCart, setConfirmClearCart] = useState(false);
+  const [articleToRemove, setArticleToRemove] = useState<Article | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -152,6 +154,7 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
                 <span className="suggestion-actions">
                   <button className="outline-button" onClick={() => changeQty(a, -1)} aria-label={`Retirer ${a.nom}`}><Icon icon={faMinus} /></button>
                   <button className="outline-button" onClick={() => changeQty(a, 1)} aria-label={`Ajouter ${a.nom}`}><Icon icon={faPlus} /></button>
+                  <button className="outline-button danger-button" onClick={() => setArticleToRemove(a)} aria-label={`Supprimer ${a.nom} du panier`} title={`Supprimer ${a.nom} du panier`}><Icon icon={faTrash} /></button>
                   {a.promotion && isPromotionInDateRange(a.promotion) && a.promotion.discountPercent > 0 ? (
                     <span className="cart-promo-price">
                       <del>{formatPrice(a.prix * (cart[a.id] ?? 0))}</del>
@@ -200,6 +203,18 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
           onConfirm={() => {
             clearCart();
             setConfirmClearCart(false);
+          }}
+        />
+      )}
+      {articleToRemove && (
+        <ConfirmDialog
+          title="Supprimer cet article ?"
+          description={`« ${articleToRemove.nom} » sera retiré de votre panier.`}
+          confirmLabel="Supprimer"
+          onCancel={() => setArticleToRemove(null)}
+          onConfirm={() => {
+            changeQty(articleToRemove, -(cart[articleToRemove.id] ?? 0));
+            setArticleToRemove(null);
           }}
         />
       )}
