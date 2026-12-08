@@ -54,7 +54,6 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
           <span className="order-confirmation-success-icon"><Icon icon={faCheck} /></span>
           <h2 id="order-success-title">Commande confirmée !</h2>
           <p id="order-success-description" className="muted-label">Votre commande a été enregistrée avec succès.</p>
-          <strong className="order-number">{successReference}</strong>
           <p className="order-confirmation-hint">Redirection vers l’accueil dans quelques instants…</p>
           <button className="dark-button" onClick={onReturnHome}>Retourner à l’accueil</button>
         </section>
