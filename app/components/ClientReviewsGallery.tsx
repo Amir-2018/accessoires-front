@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { apiFetch } from "../lib/api";
+import { apiFetch, ApiError } from "../lib/api";
 
 type ReviewSource = "facebook" | "whatsapp";
 
@@ -12,6 +12,10 @@ type ClientReview = {
   imageUrl: string;
   altText: string | null;
 };
+
+type GalleryError =
+  | { kind: "server" }
+  | { kind: "message"; message: string };
 
 function isClientReview(value: unknown): value is ClientReview {
   if (!value || typeof value !== "object") return false;
@@ -30,7 +34,7 @@ function getSourceLabel(source: ReviewSource) {
 export function ClientReviewsGallery() {
   const [reviews, setReviews] = useState<ClientReview[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<GalleryError | null>(null);
   const [selectedReview, setSelectedReview] = useState<ClientReview | null>(null);
 
   useEffect(() => {
@@ -48,7 +52,11 @@ export function ClientReviewsGallery() {
         }
         if (active) setReviews(validReviews);
       } catch (reason) {
-        if (active) setError(reason instanceof Error ? reason.message : "Impossible de charger les avis clients.");
+        if (active) {
+          setError(reason instanceof ApiError && reason.status >= 500
+            ? { kind: "server" }
+            : { kind: "message", message: reason instanceof Error ? reason.message : "Impossible de charger les avis clients." });
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -78,7 +86,13 @@ export function ClientReviewsGallery() {
       </header>
 
       {loading ? <p className="client-reviews-state" role="status">Chargement des avis clients…</p>
-        : error ? <p className="client-reviews-state client-reviews-error" role="alert">{error}</p>
+        : error ? error.kind === "server" ? (
+          <div className="client-reviews-server-error" role="alert">
+            <Image src="/server-error.svg" alt="Illustration d’une erreur serveur" width={360} height={250} />
+            <h2>Une erreur serveur est survenue</h2>
+            <p>Le service est temporairement indisponible. Réessayez dans quelques instants.</p>
+          </div>
+        ) : <p className="client-reviews-state client-reviews-error" role="alert">{error.message}</p>
           : reviews.length === 0 ? <p className="client-reviews-state">Aucun avis client n’est publié pour le moment.</p>
             : <div className="client-reviews-grid">
               {reviews.map((review) => (

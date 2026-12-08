@@ -2,6 +2,16 @@ import { assertJsonResponse, getBackendUrl } from "./backend-url";
 
 const API_URL = getBackendUrl();
 
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
@@ -17,7 +27,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: string } | null;
-    throw new Error(body?.error ? `${response.status}: ${body.error}` : `Erreur API (${response.status})`);
+    throw new ApiError(response.status, body?.error ? `${response.status}: ${body.error}` : `Erreur API (${response.status})`);
   }
   if (response.status === 204) return undefined as T;
   assertJsonResponse(response);

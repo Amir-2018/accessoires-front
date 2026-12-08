@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { createOrder, formatPrice, getSessionUser, saveGuestOrderId, type GuestCustomer } from "../lib/store";
 import { useCart } from "./shop-shell";
 import { apiFetch } from "../lib/api";
-import { faCheck, faMinus, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faMinus, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "./Icon";
 import { discountedUnitPrice, isPromotionInDateRange } from "../lib/promotions";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
   const { cart, cartLines, cartTotal, changeQty, clearCart, promotionSlug } = useCart();
@@ -30,6 +31,7 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [clientTelephone, setClientTelephone] = useState("");
   const [successReference, setSuccessReference] = useState<string | null>(null);
+  const [confirmClearCart, setConfirmClearCart] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -132,7 +134,14 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
 
   return (
     <div className="view-content">
-      <div className="page-heading"><div><p className="eyebrow">PANIER</p><h1>Mon panier</h1></div></div>
+      <div className="page-heading">
+        <div><p className="eyebrow">PANIER</p><h1>Mon panier</h1></div>
+        {cartLines.length > 0 && (
+          <button className="outline-button danger-button" onClick={() => setConfirmClearCart(true)}>
+            <Icon icon={faTrash} /> Vider le panier
+          </button>
+        )}
+      </div>
       {cartLines.length === 0 ? (
         <p className="muted-label">Votre panier est vide.</p>
       ) : (
@@ -182,6 +191,18 @@ export function Panier({ onReturnHome }: { onReturnHome: () => void }) {
             </div>
           ) : <p className="muted-label">Chargement de votre session…</p>}
         </div>
+      )}
+      {confirmClearCart && (
+        <ConfirmDialog
+          title="Vider le panier ?"
+          description="Tous les articles seront retirés du panier."
+          confirmLabel="Vider le panier"
+          onCancel={() => setConfirmClearCart(false)}
+          onConfirm={() => {
+            clearCart();
+            setConfirmClearCart(false);
+          }}
+        />
       )}
     </div>
   );

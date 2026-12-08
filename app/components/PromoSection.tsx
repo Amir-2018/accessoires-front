@@ -21,6 +21,7 @@ type ArticlePage = {
 
 export function PromoSection({ onExplore }: { onExplore: () => void }) {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [activePromotion, setActivePromotion] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -55,6 +56,9 @@ export function PromoSection({ onExplore }: { onExplore: () => void }) {
         if (!active) return;
         setPromotions([]);
         setLoadError(reason instanceof Error ? reason.message : "Chargement des promotions impossible.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
       });
     return () => { active = false; };
   }, []);
@@ -138,8 +142,20 @@ export function PromoSection({ onExplore }: { onExplore: () => void }) {
         <button className="outline-button promo-all-button" onClick={onExplore}>
           Voir tous les articles <Icon icon={faArrowRightLong} />
         </button>
-      </div>Aucune promotion active aujourd’hui. Vérifiez les dates de validité dans l’espace superviseur
-      {loadError ? <p className="login-error" role="alert">{loadError}</p> : promotions.length === 0 ? <p className="support-empty muted-label">.</p> : <div
+      </div>
+      {isLoading ? (
+        <div className="promo-carousel promo-carousel-skeleton" role="status" aria-label="Chargement des promotions">
+          <div className="promo-skeleton-slide" aria-hidden="true">
+            <span className="product-skeleton-block promo-skeleton-badge" />
+            <span className="product-skeleton-block promo-skeleton-title" />
+            <span className="product-skeleton-block promo-skeleton-copy" />
+            <span className="product-skeleton-block promo-skeleton-copy-short" />
+            <span className="product-skeleton-block promo-skeleton-action" />
+          </div>
+        </div>
+      ) : loadError ? <p className="login-error" role="alert">{loadError}</p> : promotions.length === 0 ? (
+        <p className="support-empty muted-label">Aucune promotion active aujourd’hui. Vérifiez les dates de validité dans l’espace superviseur.</p>
+      ) : <div
         className="promo-carousel"
         data-paused={isPaused || isHovered || isFocused || prefersReducedMotion}
         onMouseEnter={() => setIsHovered(true)}
